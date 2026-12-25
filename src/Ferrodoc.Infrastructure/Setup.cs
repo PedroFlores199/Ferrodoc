@@ -3,19 +3,19 @@ using Bogus;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using TechDocs.Application;
-using TechDocs.Domain;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
 public static class Setup
 {
-    public static IServiceCollection AddTechDocs(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddFerrodoc(this IServiceCollection services, IConfiguration config)
     {
         var local = config["Storage:Mode"] == "Local";
-        services.AddDbContext<TechDocsDb>(o =>
+        services.AddDbContext<FerrodocDb>(o =>
         {
-            if (local) o.UseSqlite(config.GetConnectionString("Sqlite") ?? "Data Source=techdocs.db");
+            if (local) o.UseSqlite(config.GetConnectionString("Sqlite") ?? "Data Source=ferrodoc.db");
             else o.UseSqlServer(config.GetConnectionString("SqlServer"));
         });
         if (local)
@@ -49,11 +49,11 @@ public static class Setup
     public static async Task SeedAsync(IServiceProvider services, CancellationToken ct = default)
     {
         using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TechDocsDb>();
+        var db = scope.ServiceProvider.GetRequiredService<FerrodocDb>();
         await db.Database.EnsureCreatedAsync(ct);
         if (scope.ServiceProvider.GetRequiredService<ISearchIndex>() is ElasticsearchIndex elastic) await elastic.InitializeAsync(ct);
         if (await db.Users.AnyAsync(ct)) return;
-        var users = Enum.GetValues<Role>().Select(r => new User { Email = r.ToString().ToLowerInvariant() + "@techdocs.demo", Name = r.ToString(), Role = r, PasswordHash = HashPassword("Demo1234!") }).ToArray();
+        var users = Enum.GetValues<Role>().Select(r => new User { Email = r.ToString().ToLowerInvariant() + "@ferrodoc.demo", Name = r.ToString(), Role = r, PasswordHash = HashPassword("Demo1234!") }).ToArray();
         db.Users.AddRange(users);
         var product = new Product { Name = "Atlas R-240 · Unidad ferroviaria", Code = "ATL-R240" };
         db.Products.Add(product);

@@ -3,11 +3,11 @@ using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using TechDocs.Domain;
-using TechDocs.Infrastructure;
+using Ferrodoc.Domain;
+using Ferrodoc.Infrastructure;
 
 var connection=Environment.GetEnvironmentVariable("BENCHMARK_SQL")??throw new InvalidOperationException("Configura BENCHMARK_SQL apuntando a una base de datos de benchmark vacía.");
-await using var db=new TechDocsDb(new DbContextOptionsBuilder<TechDocsDb>().UseSqlServer(connection).Options);
+await using var db=new FerrodocDb(new DbContextOptionsBuilder<FerrodocDb>().UseSqlServer(connection).Options);
 await db.Database.EnsureCreatedAsync();
 if(await db.Parts.AnyAsync())throw new InvalidOperationException("La base debe estar vacía.");
 var product=new Product{Code="BENCH",Name="Benchmark"};var system=new TechnicalSystem{ProductId=product.Id,Name="Bench"};var supplier=new Supplier{Name="Bench"};db.AddRange(product,system,supplier);await db.SaveChangesAsync();

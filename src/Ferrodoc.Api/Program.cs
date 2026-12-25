@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.RateLimiting;
-using Role = TechDocs.Domain.Role;
+using Role = Ferrodoc.Domain.Role;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -14,9 +14,9 @@ using Microsoft.IdentityModel.Tokens;
 using OpenTelemetry.Trace;
 using Serilog;
 using StackExchange.Redis;
-using TechDocs.Application;
-using TechDocs.Domain;
-using TechDocs.Infrastructure;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
+using Ferrodoc.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((context, log) =>
@@ -24,7 +24,7 @@ builder.Host.UseSerilog((context, log) =>
     log.ReadFrom.Configuration(context.Configuration).WriteTo.Console();
     if (context.Configuration["Seq:Url"] is { Length: > 0 } seq) log.WriteTo.Seq(seq);
 });
-builder.Services.AddTechDocs(builder.Configuration);
+builder.Services.AddFerrodoc(builder.Configuration);
 builder.Services.AddValidatorsFromAssemblyContaining<DocumentValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer(); builder.Services.AddSwaggerGen();
@@ -43,9 +43,9 @@ if (signingKey.Length < 32) throw new InvalidOperationException("Jwt__Key requie
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new()
 {
     ValidateIssuer = true,
-    ValidIssuer = "techdocs",
+    ValidIssuer = "ferrodoc",
     ValidateAudience = true,
-    ValidAudience = "techdocs-web",
+    ValidAudience = "ferrodoc-web",
     ValidateLifetime = true,
     ValidateIssuerSigningKey = true,
     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
@@ -77,25 +77,25 @@ app.UseRateLimiter();
 app.UseAuthentication(); app.UseAuthorization(); app.UseSwagger(); app.UseSwaggerUI();
 app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapGet("/health/live", () => Results.Ok(new { status = "healthy" }));
-app.MapGet("/health/ready", async (TechDocsDb db, CancellationToken ct) => await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready", mode = local ? "local" : "full" }) : Results.StatusCode(503));
-app.MapPost("/api/auth/login", async (LoginRequest r, TechDocsDb db, CancellationToken ct) =>
+app.MapGet("/health/ready", async (FerrodocDb db, CancellationToken ct) => await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ready", mode = local ? "local" : "full" }) : Results.StatusCode(503));
+app.MapPost("/api/auth/login", async (LoginRequest r, FerrodocDb db, CancellationToken ct) =>
 {
     if (string.IsNullOrEmpty(r.Email) || string.IsNullOrEmpty(r.Password) || r.Email.Length > 254 || r.Password.Length > 128) return Results.Unauthorized();
     var user = await db.Users.SingleOrDefaultAsync(x => x.Email == r.Email.Trim().ToLowerInvariant(), ct);
     if (user is null || !Setup.VerifyPassword(r.Password, user.PasswordHash)) return Results.Unauthorized();
     var expires = DateTime.UtcNow.AddHours(1);
-    var token = new JwtSecurityToken("techdocs", "techdocs-web", [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Role, user.Role.ToString()), new Claim(ClaimTypes.Name, user.Name)], expires: expires, signingCredentials: new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha256));
+    var token = new JwtSecurityToken("ferrodoc", "ferrodoc-web", [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Role, user.Role.ToString()), new Claim(ClaimTypes.Name, user.Name)], expires: expires, signingCredentials: new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha256));
     return Results.Ok(new { token = new JwtSecurityTokenHandler().WriteToken(token), expiresAt = expires, user = new { user.Id, user.Name, Role = user.Role.ToString() } });
 }).RequireRateLimiting("login");
 var api = app.MapGroup("/api").RequireAuthorization();
-api.MapGet("/dashboard", async (TechDocsDb db, CancellationToken ct) =>
+api.MapGet("/dashboard", async (FerrodocDb db, CancellationToken ct) =>
 {
     var versions = await db.Documents.Select(d => d.Versions.Single(v => v.Number == d.CurrentVersion).State).ToListAsync(ct);
     return Results.Ok(new { documents = versions.Count, approved = versions.Count(x => x == DocumentState.Approved), inReview = versions.Count(x => x == DocumentState.InReview), drafts = versions.Count(x => x == DocumentState.Draft), parts = await db.Parts.CountAsync(ct), undocumented = await db.Parts.CountAsync(p => !db.DocumentParts.Any(d => d.PartId == p.Id), ct), openTasks = await db.ReviewTasks.CountAsync(x => !x.Completed, ct), pendingSync = await db.Outbox.CountAsync(x => x.ProcessedAt == null, ct), recent = await db.Audit.OrderByDescending(x => x.Id).Take(6).ToListAsync(ct), imports = await db.Imports.CountAsync(ct), mode = local ? "Local · SQLite y archivos" : "SQL Server · MongoDB · Elasticsearch · Redis" });
 });
 api.MapGet("/semantic/status", (EmbeddingClient client) => new { client.Enabled, client.Model });
 api.MapGet("/semantic/ask", (string question, SemanticSearch search, CancellationToken ct) => search.AskAsync(question, ct));
-api.MapGet("/systems", async (TechDocsDb db, CancellationToken ct) => await db.Systems.Include(x => x.Product).Select(x => new { x.Id, x.Name, Product = x.Product.Name }).ToListAsync(ct));
+api.MapGet("/systems", async (FerrodocDb db, CancellationToken ct) => await db.Systems.Include(x => x.Product).Select(x => new { x.Id, x.Name, Product = x.Product.Name }).ToListAsync(ct));
 api.MapGet("/documents", async (string? q, string? state, Guid? systemId, int? page, int? pageSize, DateTimeOffset? from, DateTimeOffset? to, ISearchIndex search, CancellationToken ct) =>
 {
     if (state is not null && !Enum.TryParse<DocumentState>(state, out _)) throw new DomainException("Estado no válido.");
@@ -117,21 +117,21 @@ api.MapPost("/documents/{id:guid}/transition", async (Guid id, TransitionRequest
 {
     await service.TransitionAsync(id, r, Enum.Parse<Role>(user.FindFirstValue(ClaimTypes.Role)!), Actor(user), ct); return Results.NoContent();
 });
-api.MapGet("/documents/{id:guid}/diff", async (Guid id, int from, int to, TechDocsDb db, DocumentService service, CancellationToken ct) =>
+api.MapGet("/documents/{id:guid}/diff", async (Guid id, int from, int to, FerrodocDb db, DocumentService service, CancellationToken ct) =>
 {
     var versions = await db.Versions.Where(x => x.DocumentId == id && (x.Number == from || x.Number == to)).ToListAsync(ct);
     var a = versions.SingleOrDefault(x => x.Number == from) ?? throw new DomainException("Versión inicial no encontrada.", 404);
     var b = versions.SingleOrDefault(x => x.Number == to) ?? throw new DomainException("Versión final no encontrada.", 404);
     return new { from = await service.ReadContentAsync(a, ct), to = await service.ReadContentAsync(b, ct) };
 });
-api.MapGet("/parts", async (string? q, int? page, TechDocsDb db, CancellationToken ct) =>
+api.MapGet("/parts", async (string? q, int? page, FerrodocDb db, CancellationToken ct) =>
 {
     var query = db.Parts.Include(x => x.System).Include(x => x.Supplier).Where(x => q == null || x.Name.Contains(q) || x.Code.Contains(q));
     return new { total = await query.CountAsync(ct), items = await query.OrderBy(x => x.Code).Skip((Math.Max(1, page ?? 1) - 1) * 20).Take(20).Select(x => new { x.Id, x.Code, x.Name, System = x.System.Name, Supplier = x.Supplier.Name, x.Specification, x.Revision }).ToListAsync(ct) };
 });
-api.MapGet("/parts/{id:guid}", async (Guid id, TechDocsDb db, IServiceProvider services, CancellationToken ct) =>
+api.MapGet("/parts/{id:guid}", async (Guid id, FerrodocDb db, IServiceProvider services, CancellationToken ct) =>
 {
-    var cache = services.GetService<IConnectionMultiplexer>()?.GetDatabase(); var key = "techdocs:part:" + id;
+    var cache = services.GetService<IConnectionMultiplexer>()?.GetDatabase(); var key = "ferrodoc:part:" + id;
     if (cache is not null && await cache.StringGetAsync(key) is { HasValue: true } cached) return Results.Content(cached.ToString(), "application/json");
     var part = await db.Parts.Include(x => x.System).Include(x => x.Supplier).Where(x => x.Id == id).Select(x => new { x.Id, x.Code, x.Name, System = x.System.Name, x.Specification, x.Revision, Supplier = x.Supplier.Name, Documents = db.DocumentParts.Where(d => d.PartId == id).Select(d => new { d.DocumentId, d.Document.Code, d.Document.Title }).ToList() }).SingleOrDefaultAsync(ct);
     if (part is null) return Results.NotFound();
@@ -143,10 +143,10 @@ api.MapPut("/parts/{id:guid}", async (Guid id, PartRequest r, ClaimsPrincipal us
 {
     var result = await service.UpdatePartAsync(id, r, Actor(user), ct);
     var redis = services.GetService<IConnectionMultiplexer>();
-    if (redis is not null) await redis.GetDatabase().KeyDeleteAsync("techdocs:part:" + id);
+    if (redis is not null) await redis.GetDatabase().KeyDeleteAsync("ferrodoc:part:" + id);
     return Results.Ok(result);
 }).RequireAuthorization(p => p.RequireRole("Redactor"));
-api.MapPost("/imports", async (HttpRequest request, TechDocsDb db, IBackgroundJobClient jobs, ClaimsPrincipal user, CancellationToken ct) =>
+api.MapPost("/imports", async (HttpRequest request, FerrodocDb db, IBackgroundJobClient jobs, ClaimsPrincipal user, CancellationToken ct) =>
 {
     if (!request.HasFormContentType) throw new DomainException("Se requiere un archivo multipart/form-data.");
     var form = await request.ReadFormAsync(ct);
@@ -161,16 +161,16 @@ api.MapPost("/imports", async (HttpRequest request, TechDocsDb db, IBackgroundJo
     jobs.Enqueue<ImportService>(s => s.ProcessAsync(batch.Id, CancellationToken.None));
     return Results.Accepted($"/api/imports/{batch.Id}", new { batch.Id });
 }).RequireAuthorization(p => p.RequireRole("Redactor")).DisableAntiforgery();
-api.MapGet("/imports", async (TechDocsDb db, CancellationToken ct) => await db.Imports.OrderByDescending(x => x.CreatedAt).Take(30).Select(x => new { x.Id, x.FileName, x.Status, x.Accepted, x.Rejected, x.CreatedAt, x.FinishedAt, issues = x.ReportJson }).ToListAsync(ct));
-api.MapGet("/tasks", async (TechDocsDb db, CancellationToken ct) => await db.ReviewTasks.OrderByDescending(x => x.CreatedAt).Take(100).Select(x => new { x.Id, x.DocumentId, x.Reason, x.Completed, x.CreatedAt, document = db.Documents.Where(d => d.Id == x.DocumentId).Select(d => d.Title).First() }).ToListAsync(ct));
-api.MapPost("/tasks/{id:guid}/complete", async (Guid id, ClaimsPrincipal user, TechDocsDb db, DocumentService service, CancellationToken ct) =>
+api.MapGet("/imports", async (FerrodocDb db, CancellationToken ct) => await db.Imports.OrderByDescending(x => x.CreatedAt).Take(30).Select(x => new { x.Id, x.FileName, x.Status, x.Accepted, x.Rejected, x.CreatedAt, x.FinishedAt, issues = x.ReportJson }).ToListAsync(ct));
+api.MapGet("/tasks", async (FerrodocDb db, CancellationToken ct) => await db.ReviewTasks.OrderByDescending(x => x.CreatedAt).Take(100).Select(x => new { x.Id, x.DocumentId, x.Reason, x.Completed, x.CreatedAt, document = db.Documents.Where(d => d.Id == x.DocumentId).Select(d => d.Title).First() }).ToListAsync(ct));
+api.MapPost("/tasks/{id:guid}/complete", async (Guid id, ClaimsPrincipal user, FerrodocDb db, DocumentService service, CancellationToken ct) =>
 {
     var task = await db.ReviewTasks.FindAsync([id], ct) ?? throw new DomainException("Tarea no encontrada.", 404);
     task.Completed = true; service.Audit(Actor(user), "task.completed", id, task.Reason); await db.SaveChangesAsync(ct); return Results.NoContent();
 }).RequireAuthorization(p => p.RequireRole("Revisor", "Aprobador"));
-api.MapGet("/audit", async (int? page, TechDocsDb db, CancellationToken ct) => new { total = await db.Audit.CountAsync(ct), items = await db.Audit.OrderByDescending(x => x.Id).Skip((Math.Max(1, page ?? 1) - 1) * 30).Take(30).ToListAsync(ct) });
-api.MapGet("/manual.pdf", async (Guid? systemId, string? ids, ManualExporter exporter, CancellationToken ct) => Results.File(await exporter.ExportAsync(systemId, ct, ids?.Split(',').Select(x => Guid.TryParse(x, out var id) ? id : throw new DomainException("Identificador inválido.")).ToArray()), "application/pdf", "TechDocs-Manual.pdf"));
-api.MapPost("/sync/retry", async (TechDocsDb db, DocumentService service, CancellationToken ct) =>
+api.MapGet("/audit", async (int? page, FerrodocDb db, CancellationToken ct) => new { total = await db.Audit.CountAsync(ct), items = await db.Audit.OrderByDescending(x => x.Id).Skip((Math.Max(1, page ?? 1) - 1) * 30).Take(30).ToListAsync(ct) });
+api.MapGet("/manual.pdf", async (Guid? systemId, string? ids, ManualExporter exporter, CancellationToken ct) => Results.File(await exporter.ExportAsync(systemId, ct, ids?.Split(',').Select(x => Guid.TryParse(x, out var id) ? id : throw new DomainException("Identificador inválido.")).ToArray()), "application/pdf", "Ferrodoc-Manual.pdf"));
+api.MapPost("/sync/retry", async (FerrodocDb db, DocumentService service, CancellationToken ct) =>
 {
     await db.Outbox.Where(x => x.ProcessedAt == null).ExecuteUpdateAsync(x => x.SetProperty(m => m.Attempts, 0), ct); await service.FlushOutboxAsync(ct); return Results.NoContent();
 }).RequireAuthorization(p => p.RequireRole("Aprobador"));

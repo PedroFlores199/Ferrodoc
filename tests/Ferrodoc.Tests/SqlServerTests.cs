@@ -1,11 +1,11 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using TechDocs.Domain;
-using TechDocs.Infrastructure;
+using Ferrodoc.Domain;
+using Ferrodoc.Infrastructure;
 using Testcontainers.MsSql;
 using Xunit;
 
-namespace TechDocs.Tests;
+namespace Ferrodoc.Tests;
 
 public sealed class ContainerFactAttribute : FactAttribute
 {
@@ -17,7 +17,7 @@ public sealed class SqlServerTests
     public async Task RelationalConstraintsAndTransactionsUseRealSqlServer()
     {
         await using var server = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").WithCreateParameterModifier(p => p.Platform = "linux/amd64").Build(); await server.StartAsync();
-        await using var db = new TechDocsDb(new DbContextOptionsBuilder<TechDocsDb>().UseSqlServer(server.GetConnectionString()).Options); await db.Database.EnsureCreatedAsync();
+        await using var db = new FerrodocDb(new DbContextOptionsBuilder<FerrodocDb>().UseSqlServer(server.GetConnectionString()).Options); await db.Database.EnsureCreatedAsync();
         var p = new Product { Name = "Prueba", Code = "TEST" }; var s = new TechnicalSystem { ProductId = p.Id, Name = "Hidráulica" }; var supplier = new Supplier { Name = "Test" }; db.AddRange(p, s, supplier); await db.SaveChangesAsync();
         var part = new Part { Code = "TEST-1", Name = "Junta", SystemId = s.Id, SupplierId = supplier.Id }; db.Parts.Add(part); await db.SaveChangesAsync();
         await using (var tx = await db.Database.BeginTransactionAsync()) { db.Parts.Add(new() { Code = "ROLLBACK", Name = "No persistir", SystemId = s.Id, SupplierId = supplier.Id }); await db.SaveChangesAsync(); await tx.RollbackAsync(); }

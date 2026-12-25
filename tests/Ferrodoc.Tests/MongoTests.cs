@@ -1,9 +1,9 @@
 using FluentAssertions;
-using TechDocs.Domain;
-using TechDocs.Infrastructure;
+using Ferrodoc.Domain;
+using Ferrodoc.Infrastructure;
 using Testcontainers.MongoDb;
 
-namespace TechDocs.Tests;
+namespace Ferrodoc.Tests;
 
 public sealed class MongoTests
 {

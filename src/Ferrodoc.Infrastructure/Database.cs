@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using TechDocs.Domain;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
-public sealed class TechDocsDb(DbContextOptions<TechDocsDb> options) : DbContext(options)
+public sealed class FerrodocDb(DbContextOptions<FerrodocDb> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Product> Products => Set<Product>();

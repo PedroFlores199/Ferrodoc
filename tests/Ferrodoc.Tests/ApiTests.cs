@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
-namespace TechDocs.Tests;
+namespace Ferrodoc.Tests;
 
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
-    private readonly string directory = Path.Combine(Path.GetTempPath(), "techdocs-tests-" + Guid.NewGuid());
+    private readonly string directory = Path.Combine(Path.GetTempPath(), "ferrodoc-tests-" + Guid.NewGuid());
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         Directory.CreateDirectory(directory);
@@ -20,7 +20,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
     public async Task<HttpClient> Login(string role)
     {
-        var client = CreateClient(); var response = await client.PostAsJsonAsync("/api/auth/login", new { email = role.ToLowerInvariant() + "@techdocs.demo", password = "Demo1234!" }); response.EnsureSuccessStatusCode();
+        var client = CreateClient(); var response = await client.PostAsJsonAsync("/api/auth/login", new { email = role.ToLowerInvariant() + "@ferrodoc.demo", password = "Demo1234!" }); response.EnsureSuccessStatusCode();
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(); client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", json.GetProperty("token").GetString()); return client;
     }
     protected override void Dispose(bool disposing) { base.Dispose(disposing); if (disposing && Directory.Exists(directory)) Directory.Delete(directory, true); }

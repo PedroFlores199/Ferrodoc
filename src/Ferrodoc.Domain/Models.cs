@@ -1,4 +1,4 @@
-namespace TechDocs.Domain;
+namespace Ferrodoc.Domain;
 
 public enum DocumentState { Draft, InReview, Approved, Obsolete }
 public enum Role { Redactor, Revisor, Aprobador, Lector }

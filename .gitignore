@@ -12,7 +12,7 @@
 .DS_Store
 artifacts/
 **/app_data/
-src/TechDocs.Api/wwwroot/
+src/Ferrodoc.Api/wwwroot/
 web/*.tsbuildinfo
 .env.*
 !.env.example

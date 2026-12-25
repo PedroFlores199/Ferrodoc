@@ -23,7 +23,7 @@ jobs:
       - run: dotnet test --no-build --configuration Release --logger 'trx;LogFileName=tests.trx' --results-directory artifacts/tests
       - run: npm ci && npm run build && npm audit --omit=dev
         working-directory: web
-      - run: docker build --target api -t techdocs-api:ci . && docker build --target worker -t techdocs-worker:ci .
+      - run: docker build --target api -t ferrodoc-api:ci . && docker build --target worker -t ferrodoc-worker:ci .
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-results, path: artifacts/tests }

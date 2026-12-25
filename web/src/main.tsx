@@ -54,7 +54,7 @@ const date = (s: string) =>
 function App() {
   const [session, setSession] = useState<Item | null>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem("techdocs") || "null");
+      return JSON.parse(sessionStorage.getItem("ferrodoc") || "null");
     } catch {
       return null;
     }
@@ -103,7 +103,7 @@ function App() {
     if (!r.ok) {
       const data = await r.json().catch(() => ({}));
       if (r.status === 401) {
-        sessionStorage.removeItem("techdocs");
+        sessionStorage.removeItem("ferrodoc");
         setSession(null);
       }
       throw new Error(
@@ -135,14 +135,14 @@ function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: r.toLowerCase() + "@techdocs.demo",
+          email: r.toLowerCase() + "@ferrodoc.demo",
           password: "Demo1234!",
         }),
       });
       if (!response.ok)
         throw new Error("No se pudo iniciar la sesión de demostración.");
       const s = await response.json();
-      sessionStorage.setItem("techdocs", JSON.stringify(s));
+      sessionStorage.setItem("ferrodoc", JSON.stringify(s));
       setSession(s);
     });
   }
@@ -283,7 +283,7 @@ function App() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "TechDocs-Manual.pdf";
+      a.download = "Ferrodoc-Manual.pdf";
       a.click();
       URL.revokeObjectURL(url);
       setNotice("Manual de versiones aprobadas exportado.");
@@ -390,11 +390,11 @@ function App() {
       <div className="login">
         <div className="login-brand">
           <BookOpen size={32} />
-          <span>TechDocs</span>
+          <span>Ferrodoc</span>
         </div>
         <div className="login-card">
           <span className="eyebrow">Documentación técnica · Atlas R-240</span>
-          <h1>Acceso a TechDocs</h1>
+          <h1>Acceso a Ferrodoc</h1>
           <p>Selecciona un perfil para abrir el catálogo de demostración.</p>
           <div className="login-roles">
             {["Redactor", "Revisor", "Aprobador", "Lector"].map((r) => (
@@ -433,7 +433,7 @@ function App() {
         >
           <BookOpen size={27} />
           <span>
-            TechDocs<small>Gestor documental</small>
+            Ferrodoc<small>Gestor documental</small>
           </span>
         </a>
         <div className="workspace">
@@ -505,7 +505,7 @@ function App() {
               title="Cerrar sesión"
               aria-label="Cerrar sesión"
               onClick={() => {
-                sessionStorage.removeItem("techdocs");
+                sessionStorage.removeItem("ferrodoc");
                 setSession(null);
               }}
             >
@@ -557,7 +557,7 @@ function App() {
             <button
               aria-label="Cerrar sesión"
               onClick={() => {
-                sessionStorage.removeItem("techdocs");
+                sessionStorage.removeItem("ferrodoc");
                 setSession(null);
               }}
             >
@@ -1259,7 +1259,7 @@ function App() {
             </div>
           )}
           <footer className="main-footer">
-            <span>TechDocs / Atlas R-240</span>
+            <span>Ferrodoc / Atlas R-240</span>
             <span>
               {dashboard.mode} <span className="dot" />
             </span>

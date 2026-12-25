@@ -21,7 +21,7 @@ def request(path, method='GET', data=None, role='Redactor', expected=200, conten
     return json.loads(payload) if payload and 'json' in response.headers.get('Content-Type', '') else payload
 
 for role in ['Redactor', 'Revisor', 'Aprobador', 'Lector']:
-    tokens[role] = request('/api/auth/login', 'POST', {'email': role.lower() + '@techdocs.demo', 'password': 'Demo1234!'})['token']
+    tokens[role] = request('/api/auth/login', 'POST', {'email': role.lower() + '@ferrodoc.demo', 'password': 'Demo1234!'})['token']
 system = request('/api/systems')[0]['id']
 part = request('/api/parts')['items'][0]
 code = 'QA-' + uuid.uuid4().hex[:8].upper()

@@ -1,6 +1,6 @@
-# TechDocs
+# Ferrodoc
 
-[![Build, tests & Docker](https://github.com/PedroFlores199/TechDocs/actions/workflows/ci.yml/badge.svg)](https://github.com/PedroFlores199/TechDocs/actions/workflows/ci.yml)
+[![Build, tests & Docker](https://github.com/PedroFlores199/Ferrodoc/actions/workflows/ci.yml/badge.svg)](https://github.com/PedroFlores199/Ferrodoc/actions/workflows/ci.yml)
 
 **Gestor de documentación técnica de una unidad ferroviaria ficticia.** Centraliza piezas y procedimientos, conserva sus versiones y exige revisión y aprobación por personas con roles distintos.
 
@@ -22,12 +22,12 @@
 ## Probarlo
 
 ```bash
-git clone https://github.com/PedroFlores199/TechDocs.git
-cd TechDocs
+git clone https://github.com/PedroFlores199/Ferrodoc.git
+cd Ferrodoc
 docker compose up --build -d
 ```
 
-Abre [localhost:5080](http://localhost:5080). El primer arranque descarga las imágenes y prepara el catálogo. No requiere servicios de pago ni claves externas. Los botones de acceso abren cuatro cuentas de demostración. Contraseña común: `Demo1234!`; correos: `redactor@techdocs.demo`, `revisor@techdocs.demo`, `aprobador@techdocs.demo`, `lector@techdocs.demo`.
+Abre [localhost:5080](http://localhost:5080). El primer arranque descarga las imágenes y prepara el catálogo. No requiere servicios de pago ni claves externas. Los botones de acceso abren cuatro cuentas de demostración. Contraseña común: `Demo1234!`; correos: `redactor@ferrodoc.demo`, `revisor@ferrodoc.demo`, `aprobador@ferrodoc.demo`, `lector@ferrodoc.demo`.
 
 Recorrido: entra como Redactor, busca una junta, abre su procedimiento y envíalo a revisión. Cambia el perfil en la barra superior, valida como Revisor y aprueba como Aprobador. Después modifica la pieza desde el catálogo y consulta las tareas de impacto. Importa [el Excel de ejemplo](samples/catalogo-ejemplo.xlsx): contiene dos filas válidas, un duplicado y un sistema desconocido.
 
@@ -50,11 +50,11 @@ flowchart LR
 
 | Carpeta | Responsabilidad |
 | --- | --- |
-| `src/TechDocs.Domain` | Entidades, estados y contenido por bloques. |
-| `src/TechDocs.Application` | Contratos, validación y reglas de aprobación. |
-| `src/TechDocs.Infrastructure` | Persistencia, importación, búsqueda, outbox y PDF. |
-| `src/TechDocs.Api` | Endpoints, JWT, roles, límites de peticiones y errores ProblemDetails. |
-| `src/TechDocs.Worker` | Procesamiento persistente de Hangfire. |
+| `src/Ferrodoc.Domain` | Entidades, estados y contenido por bloques. |
+| `src/Ferrodoc.Application` | Contratos, validación y reglas de aprobación. |
+| `src/Ferrodoc.Infrastructure` | Persistencia, importación, búsqueda, outbox y PDF. |
+| `src/Ferrodoc.Api` | Endpoints, JWT, roles, límites de peticiones y errores ProblemDetails. |
+| `src/Ferrodoc.Worker` | Procesamiento persistente de Hangfire. |
 | `web` | Interfaz React, filtros, editor y comparación. |
 | `tests` | Pruebas de reglas, HTTP e integración con SQL Server real. |
 | `tools` | Medición reproducible de 50.000 piezas. |
@@ -72,7 +72,7 @@ RUN_CONTAINER_TESTS=1 dotnet test
 
 La segunda orden requiere Docker y ejecuta también la prueba con SQL Server. GitHub Actions compila, ejecuta todas las pruebas, construye el frontend y las imágenes de API y worker en cada push.
 
-En el Mac de prueba, 50.000 piezas tardaron **6.612 ms con EF Core y 1.605 ms con SqlBulkCopy** (4,12×). Es una medición de persistencia aislada, no una promesa de rendimiento del ETL completo; los detalles y límites están en [los resultados](docs/benchmark-results.json). Para repetirla, configura `BENCHMARK_SQL` con una base vacía y ejecuta `dotnet run -c Release --project tools/TechDocs.Benchmarks`.
+En el Mac de prueba, 50.000 piezas tardaron **6.612 ms con EF Core y 1.605 ms con SqlBulkCopy** (4,12×). Es una medición de persistencia aislada, no una promesa de rendimiento del ETL completo; los detalles y límites están en [los resultados](docs/benchmark-results.json). Para repetirla, configura `BENCHMARK_SQL` con una base vacía y ejecuta `dotnet run -c Release --project tools/Ferrodoc.Benchmarks`.
 
 La API interactiva está en [/swagger](http://localhost:5080/swagger); salud en `/health/live` y `/health/ready`. [Arquitectura y modelo de datos](docs/architecture.md) · [Guion de entrevista](docs/interview.md) · [Validación y alcance](docs/validation.md).
 

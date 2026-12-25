@@ -2,12 +2,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using TechDocs.Application;
-using TechDocs.Domain;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
-public sealed class DocumentService(TechDocsDb db, IContentStore content, ISearchIndex search)
+public sealed class DocumentService(FerrodocDb db, IContentStore content, ISearchIndex search)
 {
     public async Task<Guid> CreateAsync(DocumentRequest request, Guid actor, CancellationToken ct)
     {

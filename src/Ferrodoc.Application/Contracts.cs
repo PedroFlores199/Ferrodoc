@@ -1,7 +1,7 @@
 using FluentValidation;
-using TechDocs.Domain;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Application;
+namespace Ferrodoc.Application;
 
 public sealed record LoginRequest(string Email, string Password);
 public sealed record DocumentRequest(string Code, string Title, Guid SystemId, List<Block> Blocks, List<Guid> PartIds, int? ExpectedRevision = null);

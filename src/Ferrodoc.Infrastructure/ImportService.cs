@@ -3,12 +3,12 @@ using System.Xml;
 using System.Xml.Linq;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
-using TechDocs.Application;
-using TechDocs.Domain;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
-public sealed class ImportService(TechDocsDb db, DocumentService documents)
+public sealed class ImportService(FerrodocDb db, DocumentService documents)
 {
     public static List<ImportRow> Parse(Stream stream, string extension)
     {

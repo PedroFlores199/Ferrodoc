@@ -2,12 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using TechDocs.Application;
-using TechDocs.Domain;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
-public sealed class ManualExporter(TechDocsDb db, DocumentService documents)
+public sealed class ManualExporter(FerrodocDb db, DocumentService documents)
 {
     public async Task<byte[]> ExportAsync(Guid? systemId, CancellationToken ct, Guid[]? ids = null)
     {
@@ -28,7 +28,7 @@ public sealed class ManualExporter(TechDocsDb db, DocumentService documents)
                 page.Size(PageSizes.A4); page.Margin(48); page.DefaultTextStyle(x => x.FontSize(10).FontColor("263648"));
                 page.Content().Column(col =>
                 {
-                    col.Item().PaddingTop(100).Text("TechDocs").FontSize(16).SemiBold().FontColor("17541F");
+                    col.Item().PaddingTop(100).Text("Ferrodoc").FontSize(16).SemiBold().FontColor("17541F");
                     col.Item().PaddingTop(30).Text("Manual de mantenimiento").FontSize(36).SemiBold();
                     col.Item().PaddingTop(20).Text("Atlas R-240 · Documentación técnica").FontSize(16);
                     col.Item().PaddingTop(40).Text($"Edición {DateTimeOffset.UtcNow:yyyy-MM-dd} · {entries.Count} procedimientos aprobados");
@@ -80,7 +80,7 @@ public sealed class ManualExporter(TechDocsDb db, DocumentService documents)
                     }
                     col.Item().PaddingTop(25).Text("SHA-256: " + v.Hash).FontSize(7);
                 });
-                page.Footer().Row(r => { r.RelativeItem().Text("TechDocs · Atlas R-240").FontSize(8); r.ConstantItem(60).AlignRight().Text(t => { t.CurrentPageNumber(); t.Span(" / "); t.TotalPages(); }); });
+                page.Footer().Row(r => { r.RelativeItem().Text("Ferrodoc · Atlas R-240").FontSize(8); r.ConstantItem(60).AlignRight().Text(t => { t.CurrentPageNumber(); t.Span(" / "); t.TotalPages(); }); });
             });
         }).GeneratePdf();
     }

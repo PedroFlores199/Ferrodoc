@@ -1,10 +1,10 @@
 using FluentAssertions;
-using TechDocs.Application;
-using TechDocs.Domain;
-using TechDocs.Infrastructure;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
+using Ferrodoc.Infrastructure;
 using Xunit;
 
-namespace TechDocs.Tests;
+namespace Ferrodoc.Tests;
 
 public sealed class WorkflowTests
 {

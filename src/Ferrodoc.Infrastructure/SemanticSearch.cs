@@ -3,9 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using TechDocs.Application;
+using Ferrodoc.Application;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
 public sealed class EmbeddingClient(HttpClient http, IConfiguration configuration)
 {
@@ -24,7 +24,7 @@ public sealed class EmbeddingClient(HttpClient http, IConfiguration configuratio
         return vector;
     }
 }
-public sealed class SemanticSearch(TechDocsDb db, DocumentService documents, EmbeddingClient embeddings)
+public sealed class SemanticSearch(FerrodocDb db, DocumentService documents, EmbeddingClient embeddings)
 {
     public async Task<object> AskAsync(string question, CancellationToken ct)
     {

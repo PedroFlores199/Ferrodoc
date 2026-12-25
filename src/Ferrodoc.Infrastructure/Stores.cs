@@ -5,10 +5,10 @@ using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using TechDocs.Application;
-using TechDocs.Domain;
+using Ferrodoc.Application;
+using Ferrodoc.Domain;
 
-namespace TechDocs.Infrastructure;
+namespace Ferrodoc.Infrastructure;
 
 public sealed class MongoContentStore : IContentStore
 {
@@ -27,7 +27,7 @@ public sealed class MongoContentStore : IContentStore
                 m.MapMember(x => x.DocumentId).SetSerializer(new GuidSerializer(GuidRepresentation.Standard));
             });
         }
-        collection = new MongoClient(connection).GetDatabase("techdocs").GetCollection<VersionContent>("versions");
+        collection = new MongoClient(connection).GetDatabase("ferrodoc").GetCollection<VersionContent>("versions");
     }
     public Task SaveAsync(VersionContent content, CancellationToken ct) => collection.ReplaceOneAsync(x => x.Id == content.Id, content, new ReplaceOptions { IsUpsert = true }, ct);
     public async Task<VersionContent?> ReadAsync(Guid versionId, CancellationToken ct) => await collection.Find(x => x.Id == versionId.ToString()).FirstOrDefaultAsync(ct);
@@ -53,10 +53,10 @@ public sealed class ElasticsearchIndex(HttpClient http) : ISearchIndex
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public async Task InitializeAsync(CancellationToken ct)
     {
-        var exists = await http.GetAsync("techdocs", ct);
+        var exists = await http.GetAsync("ferrodoc", ct);
         if (exists.IsSuccessStatusCode) return;
         if (exists.StatusCode != System.Net.HttpStatusCode.NotFound) exists.EnsureSuccessStatusCode();
-        var response = await http.PutAsJsonAsync("techdocs", new
+        var response = await http.PutAsJsonAsync("ferrodoc", new
         {
             settings = new { analysis = new { filter = new { technical_synonyms = new { type = "synonym", synonyms = new[] { "junta, sello, anillo", "hidraulico, hidraulica", "filtro, filtracion" } } }, analyzer = new { technical = new { tokenizer = "standard", filter = new[] { "lowercase", "asciifolding", "technical_synonyms" } } } } },
             mappings = new { properties = new { title = new { type = "text", analyzer = "technical" }, text = new { type = "text", analyzer = "technical" }, code = new { type = "keyword" }, state = new { type = "keyword" }, systemId = new { type = "keyword" }, updatedAt = new { type = "date" } } }
@@ -65,7 +65,7 @@ public sealed class ElasticsearchIndex(HttpClient http) : ISearchIndex
     }
     public async Task IndexAsync(SearchHit hit, string text, CancellationToken ct)
     {
-        var r = await http.PutAsJsonAsync($"techdocs/_doc/{hit.Id}", new { hit.Id, hit.Code, hit.Title, hit.System, hit.Version, hit.State, hit.Excerpt, hit.UpdatedAt, hit.SystemId, text }, Json, ct);
+        var r = await http.PutAsJsonAsync($"ferrodoc/_doc/{hit.Id}", new { hit.Id, hit.Code, hit.Title, hit.System, hit.Version, hit.State, hit.Excerpt, hit.UpdatedAt, hit.SystemId, text }, Json, ct);
         r.EnsureSuccessStatusCode();
     }
     public async Task<PageResult<SearchHit>> SearchAsync(SearchRequest request, CancellationToken ct)
@@ -75,14 +75,14 @@ public sealed class ElasticsearchIndex(HttpClient http) : ISearchIndex
         if (request.SystemId is not null) filters.Add(new { term = new { systemId = request.SystemId.ToString() } });
         if (request.From is not null || request.To is not null) filters.Add(new { range = new { updatedAt = new { gte = request.From, lte = request.To } } });
         object must = string.IsNullOrWhiteSpace(request.Query) ? new { match_all = new { } } : new { multi_match = new { query = request.Query, fields = new[] { "title^3", "text", "code^5" }, fuzziness = "AUTO", @operator = "and" } };
-        var r = await http.PostAsJsonAsync("techdocs/_search", new { from = (request.Page - 1) * request.PageSize, size = request.PageSize, query = new { @bool = new { must, filter = filters } }, sort = string.IsNullOrWhiteSpace(request.Query) ? new object[] { new { updatedAt = "desc" } } : new object[] { "_score" } }, ct);
+        var r = await http.PostAsJsonAsync("ferrodoc/_search", new { from = (request.Page - 1) * request.PageSize, size = request.PageSize, query = new { @bool = new { must, filter = filters } }, sort = string.IsNullOrWhiteSpace(request.Query) ? new object[] { new { updatedAt = "desc" } } : new object[] { "_score" } }, ct);
         r.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct));
         var hits = json.RootElement.GetProperty("hits");
         return new(hits.GetProperty("hits").EnumerateArray().Select(x => x.GetProperty("_source").Deserialize<SearchHit>(Json)!).ToArray(), hits.GetProperty("total").GetProperty("value").GetInt32(), request.Page, request.PageSize);
     }
 }
-public sealed class LocalSearchIndex(TechDocsDb db, IContentStore content) : ISearchIndex
+public sealed class LocalSearchIndex(FerrodocDb db, IContentStore content) : ISearchIndex
 {
     public Task IndexAsync(SearchHit hit, string text, CancellationToken ct) => Task.CompletedTask;
     public async Task<PageResult<SearchHit>> SearchAsync(SearchRequest request, CancellationToken ct)

@@ -1,11 +1,11 @@
-name: techdocs
+name: ferrodoc
 x-app-environment: &app-environment
   Storage__Mode: Full
-  ConnectionStrings__SqlServer: Server=sqlserver;Database=TechDocs;User Id=sa;Password=${SQL_PASSWORD:-TechDocs_Demo_2026!};TrustServerCertificate=True
+  ConnectionStrings__SqlServer: Server=sqlserver;Database=Ferrodoc;User Id=sa;Password=${SQL_PASSWORD:-Ferrodoc_Demo_2026!};TrustServerCertificate=True
   ConnectionStrings__Mongo: mongodb://mongo:27017
   ConnectionStrings__Redis: redis:6379
   Search__Url: http://elasticsearch:9200/
-  Jwt__Key: ${JWT_KEY:-techdocs-isolated-local-demo-signing-key-2026}
+  Jwt__Key: ${JWT_KEY:-ferrodoc-isolated-local-demo-signing-key-2026}
   Seq__Url: http://seq:5341
   Embeddings__Enabled: ${AI_ENABLED:-false}
   Embeddings__Url: http://ollama:11434
@@ -28,7 +28,7 @@ services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     platform: linux/amd64
-    environment: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${SQL_PASSWORD:-TechDocs_Demo_2026!}", MSSQL_MEMORY_LIMIT_MB: "2048" }
+    environment: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "${SQL_PASSWORD:-Ferrodoc_Demo_2026!}", MSSQL_MEMORY_LIMIT_MB: "2048" }
     volumes: ["sql-data:/var/opt/mssql"]
     healthcheck: { test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"], interval: 10s, timeout: 5s, retries: 30, start_period: 30s }
   mongo:
